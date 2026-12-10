@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Data and artifacts (reproducible via scripts)
+data/raw/
+data/processed/
+data/*.db
+models/*.json
+models/*.ubj
+models/*.pkl
+models/*.joblib
+
+# Secrets
+.env
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python build output
+build/
+*.egg-info/

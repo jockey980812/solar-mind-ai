@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#0A1430"/><stop offset=".35" stop-color="#1E2A55"/><stop offset=".55" stop-color="#5B4470"/>
+<stop offset=".68" stop-color="#C46A4A"/><stop offset=".76" stop-color="#F3A14A"/><stop offset=".82" stop-color="#FFD58A"/></linearGradient>
+<radialGradient id="sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFF4D2"/><stop offset=".25" stop-color="#FFD27A" stop-opacity=".95"/><stop offset=".6" stop-color="#F59A3A" stop-opacity=".35"/><stop offset="1" stop-color="#F59A3A" stop-opacity="0"/></radialGradient>
+<linearGradient id="cell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2D5BB8"/><stop offset=".5" stop-color="#173A86"/><stop offset="1" stop-color="#0C2259"/></linearGradient>
+<pattern id="grid" width="46" height="30" patternUnits="userSpaceOnUse"><rect width="46" height="30" fill="url(#cell)"/><path d="M46 0V30M0 30H46" stroke="#8FB4F0" stroke-opacity=".55" stroke-width="1.6"/><path d="M23 0V30M0 15H46" stroke="#5F86CF" stroke-opacity=".25" stroke-width=".8"/></pattern>
+<linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFB25A" stop-opacity="0"/><stop offset=".45" stop-color="#FFB25A" stop-opacity=".55"/><stop offset=".7" stop-color="#FFD58A" stop-opacity=".15"/><stop offset="1" stop-color="#FFB25A" stop-opacity="0"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#070C1A"/><stop offset=".28" stop-color="#070C1A" stop-opacity=".92"/><stop offset=".52" stop-color="#070C1A" stop-opacity=".25"/><stop offset="1" stop-color="#070C1A" stop-opacity="0"/></linearGradient>
+<linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC77A" stop-opacity="0"/><stop offset="1" stop-color="#FFC77A" stop-opacity=".35"/></linearGradient>
+</defs>
+<rect width="1200" height="300" fill="url(#sky)"/>
+<g fill="#F7C9A0" opacity=".18"><ellipse cx="420" cy="120" rx="160" ry="10"/><ellipse cx="900" cy="95" rx="220" ry="12"/><ellipse cx="1080" cy="150" rx="140" ry="8"/></g>
+<circle cx="760" cy="208" r="120" fill="url(#sun)"/>
+<g fill="#121A38">
+<path d="M520 212V196h14v-8h10v24h8v-30h16v30h6v-20h12v20h10v-44h6v-10h4v10h6v44h8v-26h18v26h6v-34h14v34h10v-56h4l4-14 4 14h4v56h8v-30h20v30h10v-22h14v22h8v-40h16v40h10v-28h12v28h8v-18h20v18h12v-34h10v34h14v-24h18v24h10v-14h40v14z"/>
+</g>
+<rect y="190" width="1200" height="30" fill="url(#haze)"/>
+<path d="M0 214H1200V300H0Z" fill="#0B1226"/>
+<path d="M0 214C200 206 420 210 640 214S1000 210 1200 206V230H0Z" fill="#16301F" opacity=".7"/>
+<g transform="matrix(1 -0.16 0.95 0.42 470 236)">
+<rect width="900" height="240" fill="url(#grid)"/>
+<rect width="900" height="240" fill="url(#sheen)"/>
+</g>
+<g transform="matrix(1 -0.16 0.95 0.42 470 236)" fill="none" stroke="#0A1430" stroke-width="5"><path d="M0 0H900M0 120H900"/></g>
+<rect width="1200" height="300" fill="url(#fade)"/>
+</svg>

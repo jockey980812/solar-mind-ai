@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 300" preserveAspectRatio="xMidYMax slice">
+<defs>
+<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081024" stop-opacity="0"/><stop offset=".25" stop-color="#2A2B55"/><stop offset=".5" stop-color="#B8614A"/><stop offset=".62" stop-color="#F5A54C"/><stop offset=".7" stop-color="#FFD98F"/></linearGradient>
+<radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFF4D2"/><stop offset=".3" stop-color="#FFC86A" stop-opacity=".8"/><stop offset="1" stop-color="#F59A3A" stop-opacity="0"/></radialGradient>
+<linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2D5BB8"/><stop offset="1" stop-color="#0C2259"/></linearGradient>
+<pattern id="g" width="34" height="24" patternUnits="userSpaceOnUse"><rect width="34" height="24" fill="url(#c)"/><path d="M34 0V24M0 24H34" stroke="#8FB4F0" stroke-opacity=".5" stroke-width="1.4"/></pattern>
+<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#081024" stop-opacity="0"/><stop offset="1" stop-color="#081024" stop-opacity=".95"/></linearGradient>
+</defs>
+<rect width="280" height="300" fill="url(#s)"/>
+<circle cx="190" cy="200" r="70" fill="url(#sun)"/>
+<path d="M0 206C70 196 150 204 280 198V300H0Z" fill="#0E1A2E"/>
+<g transform="matrix(1 -0.3 0.9 0.5 -40 250)"><rect width="320" height="140" fill="url(#g)"/></g>
+<rect width="280" height="300" fill="url(#f)"/>
+</svg>

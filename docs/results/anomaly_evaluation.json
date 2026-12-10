@@ -1,0 +1,71 @@
+{
+  "summary": [
+    {
+      "level": "inverter",
+      "scenario": "Trip: 1 day at 0%",
+      "trials": 40,
+      "detection_rate_pct": 100.0,
+      "median_delay_days": 0.0
+    },
+    {
+      "level": "inverter",
+      "scenario": "Severe fault: 14 days at 50%",
+      "trials": 40,
+      "detection_rate_pct": 100.0,
+      "median_delay_days": 3.0
+    },
+    {
+      "level": "inverter",
+      "scenario": "Failed strings: 30 days at 75%",
+      "trials": 40,
+      "detection_rate_pct": 100.0,
+      "median_delay_days": 3.0
+    },
+    {
+      "level": "inverter",
+      "scenario": "Mild fault: 30 days at 85%",
+      "trials": 40,
+      "detection_rate_pct": 57.0,
+      "median_delay_days": 4.0
+    },
+    {
+      "level": "inverter",
+      "scenario": "Subtle fault: 30 days at 92%",
+      "trials": 40,
+      "detection_rate_pct": 8.0,
+      "median_delay_days": 13.0
+    },
+    {
+      "level": "plant",
+      "scenario": "Plant trip: 1 day at 5%",
+      "trials": 40,
+      "detection_rate_pct": 100.0,
+      "median_delay_days": 0.0
+    },
+    {
+      "level": "plant",
+      "scenario": "Partial failure: 30 days at 75%",
+      "trials": 40,
+      "detection_rate_pct": 100.0,
+      "median_delay_days": 3.0
+    },
+    {
+      "level": "plant",
+      "scenario": "Mild loss: 30 days at 85%",
+      "trials": 40,
+      "detection_rate_pct": 65.0,
+      "median_delay_days": 4.0
+    },
+    {
+      "level": "plant",
+      "scenario": "Subtle loss: 30 days at 92%",
+      "trials": 40,
+      "detection_rate_pct": 15.0,
+      "median_delay_days": 13.0
+    }
+  ],
+  "background": {
+    "inverter_underperformance_alerts_per_inverter_year": 0.12,
+    "plant_2107_underperformance_alerts_per_year": 1.62
+  }
+}

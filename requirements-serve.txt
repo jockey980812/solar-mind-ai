@@ -1,0 +1,14 @@
+# Runtime dependencies for the API and dashboard only (the Docker image).
+# Training, notebooks and tests use requirements.txt.
+pandas>=3.1
+numpy>=2.5
+pyarrow>=26.0
+requests>=2.34
+scikit-learn>=1.9
+xgboost>=3.4
+fastapi>=0.165
+uvicorn>=0.56
+streamlit>=1.68
+anthropic>=2.18
+jsonschema>=4.23
+python-dotenv>=1.1

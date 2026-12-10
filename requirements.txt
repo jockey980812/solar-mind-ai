@@ -1,0 +1,32 @@
+# Data processing
+pandas>=3.1
+numpy>=2.5
+pyarrow>=26.0
+requests>=2.34
+
+# Visualization
+matplotlib>=3.11
+seaborn>=0.13
+
+# Machine learning
+scikit-learn>=1.9
+xgboost>=3.4
+shap>=0.54
+
+# Generative AI assistant (Claude)
+anthropic>=2.18
+jsonschema>=4.23
+python-dotenv>=1.1
+
+# Serving and dashboard
+fastapi>=0.165
+uvicorn>=0.56
+streamlit>=1.68
+
+# Notebooks and tests
+jupyter>=1.1
+nbformat>=5.11
+pytest>=9.2
+
+# Optional deep learning (CPU build):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu

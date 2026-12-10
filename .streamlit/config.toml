@@ -1,0 +1,65 @@
+# SolarMind AI dashboard theme: "night shift".
+#
+# A dark operations console: deep navy surfaces, electric-blue interaction color, and a
+# warm amber accent for the sun. Inter for body copy, Plus Jakarta Sans for headings.
+# Primary #1D6FE0 keeps white button labels at 4.8:1.
+# Categorical chart colors are the project's validated, colorblind-safe dark palette
+# (src/solarmind/viz.py); the sequential ramp is a single amber hue, dark -> light.
+# Card surfaces, glows and the hero art are layered on top in app/styles.css.
+
+[server]
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "dark"
+font = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+headingFont = "'Plus Jakarta Sans':https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+baseFontSize = 14
+baseFontWeight = 400
+codeFontSize = "13px"
+headingFontSizes = ["40px", "22px", "17px", "15px", "14px", "12px"]
+headingFontWeights = [800, 700, 700, 600, 600, 600]
+metricValueFontSize = "1.9rem"
+metricValueFontWeight = 700
+baseRadius = "large"
+buttonRadius = "full"
+showWidgetBorder = true
+showSidebarBorder = true
+linkUnderline = false
+paddingTop = "1rem"
+paddingBottom = "3rem"
+
+primaryColor = "#1D6FE0"
+backgroundColor = "#070C1A"
+secondaryBackgroundColor = "#111A2E"
+codeBackgroundColor = "#0E1628"
+textColor = "#E6ECF7"
+linkColor = "#5FA2F5"
+borderColor = "#1C2742"
+codeTextColor = "#C9D4E8"
+blueColor = "#4C95F2"
+greenColor = "#34C46A"
+yellowColor = "#F5B029"
+orangeColor = "#F08A3C"
+redColor = "#EF5B5B"
+violetColor = "#9C7CF4"
+grayColor = "#8A97B2"
+chartCategoricalColors = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]
+chartSequentialColors = ["#2A1E0C", "#3D2A0E", "#553810", "#6F4812", "#8B5A13", "#A86D14", "#C58318", "#DD9B2A", "#EDB54D", "#F7D17E"]
+dataframeBorderColor = "#1C2742"
+dataframeHeaderBackgroundColor = "#0E1628"
+dataframeHeaderTextColor = "#9FB0CC"
+
+[theme.sidebar]
+backgroundColor = "#081024"
+secondaryBackgroundColor = "#0F1A33"
+borderColor = "#16203A"
+paddingTop = "1.25rem"
+paddingBottom = "1rem"
+
+[client]
+toolbarMode = "minimal"
