@@ -26,9 +26,96 @@ if str(SRC_DIR) not in sys.path:
 
 from solarmind.api import chat, queries
 
-from solarmind.assistant.env import load_env
+
+import shutil
+import tempfile
+import zipfile
+import requests
+
 from solarmind.config import DB_PATH, MODELS_DIR, SYSTEMS
+
+
+DATABASE_URL = (
+    "https://github.com/jockey980812/solar-mind-ai/"
+    "releases/download/v1.0.0/solarmind.zip"
+)
+
+
+def ensure_database():
+    """Download and extract the SQLite database if it is missing."""
+
+    if DB_PATH.is_file() and DB_PATH.stat().st_size > 0:
+        return
+
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+    archive_path = None
+    database_temp_path = None
+
+    try:
+        with tempfile.NamedTemporaryFile(
+            suffix=".zip",
+            dir=DB_PATH.parent,
+            delete=False,
+        ) as temp:
+            archive_path = temp.name
+
+        with requests.get(
+            DATABASE_URL,
+            stream=True,
+            timeout=(20, 180),
+        ) as response:
+            response.raise_for_status()
+
+            with open(archive_path, "wb") as output:
+                for chunk in response.iter_content(chunk_size=1024 * 1024):
+                    if chunk:
+                        output.write(chunk)
+
+        with zipfile.ZipFile(archive_path, "r") as archive:
+            matches = [
+                name for name in archive.namelist()
+                if name.split("/")[-1] == DB_PATH.name
+            ]
+
+            if len(matches) != 1:
+                raise RuntimeError(
+                    "Expected exactly one solarmind.db file in the ZIP archive."
+                )
+
+            with tempfile.NamedTemporaryFile(
+                dir=DB_PATH.parent,
+                delete=False,
+            ) as temp:
+                database_temp_path = temp.name
+
+            with archive.open(matches[0]) as source:
+                with open(database_temp_path, "wb") as destination:
+                    shutil.copyfileobj(source, destination)
+
+        if os.path.getsize(database_temp_path) == 0:
+            raise RuntimeError("Downloaded database is empty.")
+
+        os.replace(database_temp_path, DB_PATH)
+        database_temp_path = None
+
+    except Exception as error:
+        raise RuntimeError(
+            f"Could not download SolarMind database: {error}"
+        ) from error
+
+    finally:
+        for path in (archive_path, database_temp_path):
+            if path and os.path.exists(path):
+                os.remove(path)
+
+
+ensure_database()
+
+from solarmind.api import chat, queries
+from solarmind.assistant.env import load_env
 from solarmind.forecasting.predict import forecast_day, explain_day
+
 
 
 class ApiError(Exception):
