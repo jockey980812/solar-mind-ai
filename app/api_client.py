@@ -1,25 +1,24 @@
-"""The dashboard's only way to data: the SolarMind REST API.
 
-The dashboard never opens the database or loads a model itself, so it can run on a
-different machine from the API and shows exactly what other API clients see.
-Responses are cached briefly (the history data is static; forecasts change with the
-weather forecast, so they expire sooner).
+"""Local data client for the SolarMind Streamlit dashboard.
+
+The dashboard calls the existing data and forecasting modules directly.
+A separate FastAPI server is no longer required.
 """
 
 from __future__ import annotations
 
 import json
-import os
-from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from typing import Any, Iterator
 
+import anthropic
 import pandas as pd
-import requests
 import streamlit as st
 
-API_URL = os.environ.get("SOLARMIND_API_URL", "http://127.0.0.1:8000").rstrip("/")
-TIMEOUT_S = 60
+from solarmind.api import chat, queries
+from solarmind.assistant.env import load_env
+from solarmind.config import DB_PATH, MODELS_DIR, SYSTEMS
+from solarmind.forecasting.predict import forecast_day, explain_day
 
 
 class ApiError(Exception):
@@ -29,120 +28,230 @@ class ApiError(Exception):
         self.message = message
 
 
-def _detail(r: requests.Response) -> str:
-    try:
-        detail = r.json().get("detail", r.text)
-    except ValueError:
-        detail = r.text
-    return detail if isinstance(detail, str) else json.dumps(detail)
+# Load local environment settings and maintain assistant sessions.
+load_env()
+_sessions = chat.SessionStore()
 
 
-def get(path: str, **params: Any) -> Any:
-    try:
-        r = requests.get(f"{API_URL}{path}", params={k: v for k, v in params.items() if v is not None},
-                         timeout=TIMEOUT_S)
-    except requests.ConnectionError:
-        raise ApiError(0, f"Cannot reach the SolarMind API at {API_URL}. Start it with "
-                          "`uvicorn solarmind.api.main:app`.") from None
-    if r.status_code >= 400:
-        raise ApiError(r.status_code, _detail(r))
-    return r.json()
+def _date_range(
+    plant_id: int,
+    start: date | None,
+    end: date | None,
+    default_days: int = 365,
+) -> tuple[date, date]:
+    plant = queries.plant(plant_id)
+    last = (
+        date.fromisoformat(plant["last_day"])
+        if plant and plant.get("last_day")
+        else date.today()
+    )
+    end = end or last
+    start = start or end - timedelta(days=default_days - 1)
+
+    if start > end:
+        raise ApiError(422, "Start date must be on or before end date.")
+
+    return start, end
 
 
-# ---------------------------------------------------------------------------- cached loaders
+def _classify_error(error: BaseException) -> tuple[int, str]:
+    if isinstance(error, anthropic.AuthenticationError):
+        return 503, chat.SIGN_IN_HELP
+
+    if isinstance(error, anthropic.RateLimitError):
+        return 429, "The Claude API is rate limiting requests. Try again in a minute."
+
+    if isinstance(error, anthropic.APIConnectionError):
+        return 502, "Could not reach the Claude API."
+
+    if isinstance(error, anthropic.APIStatusError):
+        return 502, f"Claude API error {error.status_code}."
+
+    return 500, f"Assistant failed: {type(error).__name__}"
+
+
+# ---------------------------------------------------------------------
+# Cached dashboard data
+# ---------------------------------------------------------------------
 
 @st.cache_data(ttl="30s", show_spinner=False)
 def health() -> dict:
-    return get("/health")
+    models = {
+        pid: (MODELS_DIR / f"forecast_{pid}.ubj").exists()
+        for pid in SYSTEMS
+    }
+    database = DB_PATH.exists()
+
+    return {
+        "status": "ok" if database and all(models.values()) else "degraded",
+        "version": "1.0.0",
+        "database": database,
+        "forecast_models": models,
+        "assistant_credentials": chat.credentials_status(),
+    }
 
 
 @st.cache_data(ttl="1h", show_spinner=False)
 def plants() -> list[dict]:
-    return get("/plants")
+    return queries.plants()
 
 
 @st.cache_data(ttl="1h", show_spinner=False)
 def summary(plant_id: int) -> dict:
-    return get(f"/plants/{plant_id}/summary")
+    return queries.summary(plant_id)
 
 
 @st.cache_data(ttl="1h", show_spinner="Loading daily production…")
-def daily(plant_id: int, start: date | None = None, end: date | None = None) -> pd.DataFrame:
-    df = pd.DataFrame(get(f"/plants/{plant_id}/daily", start=start, end=end))
+def daily(
+    plant_id: int,
+    start: date | None = None,
+    end: date | None = None,
+) -> pd.DataFrame:
+    start, end = _date_range(plant_id, start, end)
+    df = queries.daily(plant_id, start, end).copy()
+
     if not df.empty:
         df["day"] = pd.to_datetime(df["day"])
+
     return df
 
 
 @st.cache_data(ttl="1h", show_spinner=False)
 def hourly(plant_id: int, day: date) -> pd.DataFrame:
-    return pd.DataFrame(get(f"/plants/{plant_id}/hourly", date=day), columns=["hour", "actual_kw"])
+    df = queries.hourly(plant_id, day).copy()
+
+    if df.empty:
+        return pd.DataFrame(columns=["hour", "actual_kw"])
+
+    return df
 
 
 @st.cache_data(ttl="1h", show_spinner="Loading inverter health…")
 def inverter_monthly(plant_id: int) -> pd.DataFrame:
-    return pd.DataFrame(get(f"/plants/{plant_id}/inverters/monthly"))
+    return queries.inverter_monthly(plant_id).copy()
 
 
 @st.cache_data(ttl="1h", show_spinner=False)
 def anomalies(plant_id: int | None = None, **filters: Any) -> pd.DataFrame:
-    return pd.DataFrame(get("/anomalies", plant_id=plant_id, limit=500, **filters))
+    filters.pop("limit", None)
+    filters = {key: value for key, value in filters.items() if value is not None}
+
+    return queries.anomalies(
+        plant_id=plant_id,
+        limit=500,
+        **filters,
+    ).copy()
 
 
 @st.cache_data(ttl="30m", show_spinner="Forecasting…")
 def forecast(plant_id: int, day: date) -> dict:
-    return get(f"/forecast/{plant_id}", date=day)
+    try:
+        return forecast_day(plant_id, day).to_dict()
+    except FileNotFoundError as error:
+        raise ApiError(503, str(error)) from None
+    except ValueError as error:
+        raise ApiError(422, str(error)) from None
+    except Exception as error:
+        raise ApiError(
+            502,
+            f"Forecast failed: {type(error).__name__}: {error}",
+        ) from None
 
 
 @st.cache_data(ttl="30m", show_spinner=False)
 def explain(plant_id: int, day: date) -> dict:
-    return get(f"/forecast/{plant_id}/explain", date=day)
+    try:
+        return explain_day(plant_id, day)
+    except FileNotFoundError as error:
+        raise ApiError(503, str(error)) from None
+    except ValueError as error:
+        raise ApiError(422, str(error)) from None
+    except Exception as error:
+        raise ApiError(
+            502,
+            f"Forecast explanation failed: {type(error).__name__}: {error}",
+        ) from None
 
 
 def _forecast_or_none(plant_id: int, day: date) -> dict | None:
     try:
-        return get(f"/forecast/{plant_id}", date=day)
+        return forecast(plant_id, day)
     except ApiError:
         return None
 
 
 @st.cache_data(ttl="30m", show_spinner="Building the 7-day outlook…")
 def outlook(plant_id: int, start: date, days: int = 7) -> list[dict]:
-    """Forecasts for `days` consecutive days, fetched in parallel; days the API cannot forecast are dropped."""
     wanted = [start + timedelta(days=i) for i in range(days)]
-    with ThreadPoolExecutor(max_workers=days) as pool:
-        results = list(pool.map(lambda d: _forecast_or_none(plant_id, d), wanted))
-    return [r for r in results if r is not None]
+    return [
+        result
+        for day in wanted
+        if (result := _forecast_or_none(plant_id, day)) is not None
+    ]
 
 
 @st.cache_data(ttl="1h", show_spinner=False)
 def alerts(window_days: int = 30) -> list[dict]:
-    """Outages and underperformance still active in the last `window_days` of each plant's data.
+    """Return recent actionable events relative to each plant's last data day."""
 
-    The public datasets end in the past, so "active" is judged against each plant's last day of data.
-    """
-    last_day = {p["plant_id"]: date.fromisoformat(p["last_day"]) for p in plants()}
-    out = []
-    for e in get("/anomalies", limit=500):
-        if e["event_type"] not in ("outage", "underperformance") or e["plant_id"] not in last_day:
+    last_day = {
+        plant["plant_id"]: date.fromisoformat(plant["last_day"])
+        for plant in plants()
+        if plant.get("last_day")
+    }
+
+    events = queries.anomalies(limit=500)
+    records = queries._records(events)
+    result = []
+
+    for event in records:
+        plant_id = event["plant_id"]
+
+        if event["event_type"] not in ("outage", "underperformance"):
             continue
-        if date.fromisoformat(str(e["end_date"])[:10]) >= last_day[e["plant_id"]] - timedelta(days=window_days):
-            out.append(e)
-    return sorted(out, key=lambda e: -(e.get("energy_lost_mwh") or 0))
+
+        if plant_id not in last_day:
+            continue
+
+        event_end = date.fromisoformat(str(event["end_date"])[:10])
+
+        if event_end >= last_day[plant_id] - timedelta(days=window_days):
+            result.append(event)
+
+    return sorted(
+        result,
+        key=lambda event: -(event.get("energy_lost_mwh") or 0),
+    )
 
 
-# ---------------------------------------------------------------------------- assistant
+# ---------------------------------------------------------------------
+# Local AI assistant
+# ---------------------------------------------------------------------
 
-def ask_stream(question: str, session_id: str | None) -> Iterator[dict]:
-    """Yield the API's NDJSON events: session, tool, text, done, error."""
+def ask_stream(
+    question: str,
+    session_id: str | None,
+) -> Iterator[dict]:
+    """Yield the same session/tool/text/done/error events as the REST API."""
+
     try:
-        with requests.post(f"{API_URL}/ask/stream", json={"question": question, "session_id": session_id},
-                           stream=True, timeout=(10, 600)) as r:
-            if r.status_code >= 400:
-                yield {"type": "error", "status": r.status_code, "message": _detail(r)}
-                return
-            for line in r.iter_lines(decode_unicode=True):
-                if line:
-                    yield json.loads(line)
-    except requests.ConnectionError:
-        yield {"type": "error", "status": 0, "message": f"Cannot reach the SolarMind API at {API_URL}."}
+        session = _sessions.get(session_id)
+
+        for line in chat.ask_stream(session, question, _classify_error):
+            if line:
+                yield json.loads(line)
+
+    except chat.SessionBusy:
+        yield {
+            "type": "error",
+            "status": 409,
+            "message": "This conversation is still answering a previous question.",
+        }
+
+    except Exception as error:
+        status, message = _classify_error(error)
+        yield {
+            "type": "error",
+            "status": status,
+            "message": message,
+        }
