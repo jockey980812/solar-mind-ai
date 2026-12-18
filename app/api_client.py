@@ -15,7 +15,17 @@ import anthropic
 import pandas as pd
 import streamlit as st
 
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+SRC_DIR = PROJECT_ROOT / "src"
+
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
 from solarmind.api import chat, queries
+
 from solarmind.assistant.env import load_env
 from solarmind.config import DB_PATH, MODELS_DIR, SYSTEMS
 from solarmind.forecasting.predict import forecast_day, explain_day
